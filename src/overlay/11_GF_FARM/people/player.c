@@ -4819,6 +4819,10 @@ s32 player_show_item(FarmStoredItem *item)
 static void player_carry_tick(void)
 {
     FarmPlayer *player = &game_state.player;
+    FarmStoredItem *held = &player->held[HELD_ITEM];
+    FarmStoredItem *first = &player->items[0];
+    s32 category;
+    s32 can_store;
 
     if (!(player->stateFlags & PLAYER_FLAG_CARRY_ITEM))
     {
@@ -4826,7 +4830,18 @@ static void player_carry_tick(void)
         return;
     }
     player_compact_items();
-    if (player->items[player->itemSlots - 1].id == 0)
+    can_store = (player->items[player->itemSlots - 1].id == 0);
+    if (!can_store && held->id != 0 &&
+        first->id == held->id && first->modifier == held->modifier)
+    {
+        category = item_category(held->id);
+        if (category != ITEM_CATEGORY_TOOL && category != ITEM_CATEGORY_SEED &&
+            first->count + held->count <= 99)
+        {
+            can_store = 1;
+        }
+    }
+    if (can_store)
     {
         sound_play(8);
         player_set_mode(player, PLAYER_MODE_STORE_ITEM, player->facing38 + 0x1D, -2);
