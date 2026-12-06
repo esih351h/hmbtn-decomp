@@ -912,7 +912,8 @@ static s32 item_merge_values(FarmStoredItem *item, s32 first_col, FarmStoredItem
     case ITEM_SLOT_HELD:
         return 0;
     case ITEM_SLOT_ROW:
-        if (item_category(item->id) == ITEM_CATEGORY_TOOL ||
+        if (item->modifier != target->modifier ||
+            item_category(item->id) == ITEM_CATEGORY_TOOL ||
             item_category(item->id) == ITEM_CATEGORY_SEED) {
             return 0;
         }
