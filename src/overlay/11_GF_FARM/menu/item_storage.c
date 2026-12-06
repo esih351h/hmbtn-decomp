@@ -904,16 +904,20 @@ static s32 item_merge_pair(FarmStoredItem *first, s32 first_arg, FarmStoredItem 
     return 0;
 }
 
-/* Stack `item` onto `target` (the cell at second_col) when the category allows: a tool
- * never stacks, and a held or bag-row cell takes seeds only. */
+/* Stack `item` onto `target` (the cell at second_col): the hand stays
+ * one item, rucksack rows stack non-seeds, and storage grids retain their
+ * original rule of stacking everything except tools. */
 static s32 item_merge_values(FarmStoredItem *item, s32 first_col, FarmStoredItem *target, s32 second_col) {
     switch (item_slot_category(second_col)) {
-    case 0:
-    case 1:
-        if (item_category(item->id) != ITEM_CATEGORY_SEED) {
+    case ITEM_SLOT_HELD:
+        return 0;
+    case ITEM_SLOT_ROW:
+        if (item_category(item->id) == ITEM_CATEGORY_TOOL ||
+            item_category(item->id) == ITEM_CATEGORY_SEED) {
             return 0;
         }
-        /* fall through */
+        item_stack_merge(item, target);
+        return 1;
     case ITEM_SLOT_GRID:
         if (item_category(item->id) == ITEM_CATEGORY_TOOL) {
             return 0;
