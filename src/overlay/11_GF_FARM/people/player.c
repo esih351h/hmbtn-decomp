@@ -3963,7 +3963,7 @@ static s32 player_exchange_item(s32 mode)
 {
     if (mode == 0)
     {
-        /* R2: take one crop from a stack, leaving the remainder in the bag. */
+        /* R2: take one non-tool, non-seed item from a stack. */
         stored_item_table_exchange(game_state.player.items, PLAYER_BAG_SLOTS, &game_state.player.held[HELD_ITEM], 2);
     }
     else
