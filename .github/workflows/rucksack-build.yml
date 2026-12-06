@@ -47,6 +47,7 @@ jobs:
           p = Path("build/11_GF_FARM.bin")
           size = p.stat().st_size
           print(f"11_GF_FARM.bin: {size} bytes (0x{size:X})")
-          if size > 0x76000:
-              raise SystemExit("Farm overlay exceeds the original 0x76000-byte image")
+          # The linked overlay is padded to the next 0x800-byte file boundary.
+          if size > 0x76800:
+              raise SystemExit("Farm overlay exceeds the original padded 0x76800-byte image")
           PY
