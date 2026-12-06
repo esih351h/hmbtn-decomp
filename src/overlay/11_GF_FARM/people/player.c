@@ -218,6 +218,7 @@ static s32 player_start_sleep(FarmPlayer *player);
 static s32 player_update_mode(void);
 static s32 player_location_kind(void);
 static void player_compact_items(void);
+static void player_store_held_item(FarmPlayer *player);
 static void player_compact_tools(void);
 static s32 player_exchange_item(s32 mode);
 static s32 player_exchange_tool(s32 mode);
@@ -1627,8 +1628,7 @@ static s32 player_run_action(FarmPlayer *player)
     case PLAYER_MODE_STORE_ITEM:
         if (!item_is_print(player->held[HELD_ITEM].id))
         {
-            stored_item_copy(&player->items[player->itemSlots - 1], &player->held[HELD_ITEM]);
-            player_compact_items();
+            player_store_held_item(player);
         }
         else
         {
@@ -3916,6 +3916,44 @@ static void player_compact_items(void)
     stored_item_table_compact(game_state.player.items, PLAYER_BAG_SLOTS);
 }
 
+/* Put a carried item away, merging it into rucksack slot 1 when compatible.
+ * Tools and seeds keep the original one-slot behavior; overflow uses the last
+ * active rucksack slot, which is already required to be empty by carry_tick. */
+static void player_store_held_item(FarmPlayer *player)
+{
+    FarmStoredItem *held = &player->held[HELD_ITEM];
+    FarmStoredItem *first = &player->items[0];
+    s32 category;
+    s32 room;
+    s32 moved;
+
+    if (held->id == 0)
+        return;
+
+    category = item_category(held->id);
+    if (category != ITEM_CATEGORY_TOOL && category != ITEM_CATEGORY_SEED &&
+        first->id == held->id && first->modifier == held->modifier)
+    {
+        room = 99 - first->count;
+        if (room > 0)
+        {
+            moved = held->count;
+            if (moved > room)
+                moved = room;
+            first->count += moved;
+            held->count -= moved;
+            if (held->count == 0)
+            {
+                player_compact_items();
+                return;
+            }
+        }
+    }
+
+    stored_item_copy(&player->items[player->itemSlots - 1], held);
+    player_compact_items();
+}
+
 static void player_compact_tools(void)
 {
     stored_item_table_compact(game_state.player.tools, PLAYER_BAG_SLOTS);
@@ -4498,7 +4536,8 @@ static s32 stored_item_table_exchange(FarmStoredItem *current, s32 count, FarmSt
     if (mode == 2)
     {
         if (current->id != 0 && other->id == 0 && current->count >= 2 &&
-            item_category(current->id) == ITEM_CATEGORY_CROP)
+            item_category(current->id) != ITEM_CATEGORY_TOOL &&
+            item_category(current->id) != ITEM_CATEGORY_SEED)
         {
             *other = *current;
             other->count = 1;
