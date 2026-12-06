@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/rucksack-split-xdelta
+      - work/inventory-r2-merge
   workflow_dispatch:
 
 permissions:
