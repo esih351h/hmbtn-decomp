@@ -31,7 +31,7 @@ jobs:
         with:
           name: rucksack-selective-build
           path: |
-            build/11_GF_FARM.bin
+            build/*.bin
             build/SLUS_011.15
             build/program.elf
             build/program.map
